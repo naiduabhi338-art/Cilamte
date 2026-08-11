@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atmosphere - Live Weather & Rainfall Radar</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="weather-theme-sunny">
+
+  <!-- Background Particle Animation Canvas -->
+  <canvas id="weather-canvas"></canvas>
+  <div class="ambient-glow"></div>
+
+  <div class="app-container">
+    
+    <!-- Top Header & Search Bar -->
+    <header class="app-header">
+      <div class="brand">
+        <i class="ph-bold ph-sun-dim logo-icon"></i>
+        <span class="brand-name">Atmosphere</span>
+        <span class="live-badge"><span class="pulse-dot"></span> LIVE</span>
+      </div>
+
+      <div class="search-box-container">
+        <div class="search-input-wrapper">
+          <i class="ph ph-magnifying-glass search-icon"></i>
+          <input type="text" id="city-search" placeholder="Search city or location..." autocomplete="off">
+          <button id="clear-search-btn" class="icon-btn search-clear" style="display: none;" title="Clear search">
+            <i class="ph ph-x"></i>
+          </button>
+        </div>
+        <div id="search-results" class="search-dropdown" style="display: none;"></div>
+      </div>
+
+      <div class="header-actions">
+        <button id="locate-btn" class="glass-btn" title="Use Current Location">
+          <i class="ph-bold ph-navigation-arrow"></i>
+          <span class="btn-text">My Location</span>
+        </button>
+        
+        <div class="unit-toggle" id="unit-toggle" title="Switch units">
+          <button class="unit-btn active" data-unit="celsius">°C</button>
+          <button class="unit-btn" data-unit="fahrenheit">°F</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Error Banner -->
+    <div id="error-banner" class="glass-card error-card" style="display: none;">
+      <i class="ph-bold ph-warning-circle error-icon"></i>
+      <span id="error-message">Unable to fetch weather data. Please check your connection.</span>
+      <button id="error-close-btn" class="icon-btn"><i class="ph ph-x"></i></button>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard" id="dashboard-content">
+
+      <!-- Hero Weather Overview Card -->
+      <section class="glass-card hero-card">
+        <div class="hero-header">
+          <div class="location-details">
+            <h1 id="location-name">--</h1>
+            <p id="location-meta"><i class="ph ph-map-pin"></i> <span id="location-country">--</span> • <span id="current-time">--</span></p>
+          </div>
+          <button id="refresh-btn" class="icon-btn refresh-btn" title="Refresh weather data">
+            <i class="ph ph-arrows-clockwise"></i>
+          </button>
+        </div>
+
+        <div class="hero-body">
+          <div class="temp-container">
+            <div class="weather-icon-large" id="main-weather-icon">
+              <i class="ph-fill ph-sun"></i>
+            </div>
+            <div class="temp-group">
+              <div class="main-temp" id="current-temp">--°</div>
+              <div class="temp-meta">
+                <span class="feels-like">Feels like <strong id="feels-like-temp">--°</strong></span>
+                <span class="temp-range">H: <strong id="temp-high">--°</strong> L: <strong id="temp-low">--°</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-summary">
+            <div class="condition-badge" id="weather-condition-badge">
+              <span id="current-condition">Loading weather...</span>
+            </div>
+            <p class="rain-alert-text" id="rain-summary-text">
+              <i class="ph-bold ph-cloud-rain"></i> Checking upcoming precipitation...
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Key Weather Metrics Grid -->
+      <section class="metrics-grid">
+
+        <!-- Humidity Card -->
+        <div class="glass-card metric-card">
+          <div class="metric-header">
+            <span class="metric-title"><i class="ph-bold ph-drop"></i> Humidity</span>
+            <span class="metric-tag" id="humidity-tag">Ideal</span>
+          </div>
+          <div class="metric-body">
+            <div class="metric-value-large" id="humidity-value">--%</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="humidity-bar" style="width: 0%;"></div>
+            </div>
+            <div class="metric-subtext" id="dew-point-text">Dew point: --°</div>
+          </div>
+        </div>
+
+        <!-- Rain Probability Card -->
+        <div class="glass-card metric-card">
+          <div class="metric-header">
+            <span class="metric-title"><i class="ph-bold ph-cloud-rain"></i> Rain Chance</span>
+            <span class="metric-tag" id="rain-risk-tag">Low Risk</span>
+          </div>
+          <div class="metric-body">
+            <div class="metric-value-large" id="rain-prob-value">--%</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar rain-bar" id="rain-prob-bar" style="width: 0%;"></div>
+            </div>
+            <div class="metric-subtext" id="next-rain-text">No immediate rain detected</div>
+          </div>
+        </div>
+
+        <!-- Wind Speed Card -->
+        <div class="glass-card metric-card">
+          <div class="metric-header">
+            <span class="metric-title"><i class="ph-bold ph-wind"></i> Wind Speed</span>
+            <span class="metric-tag" id="wind-level-tag">Gentle</span>
+          </div>
+          <div class="metric-body wind-body">
+            <div>
+              <div class="metric-value-large" id="wind-speed-value">-- <small>km/h</small></div>
+              <div class="metric-subtext" id="wind-gust-text">Gusts up to -- km/h</div>
+            </div>
+            <div class="compass-widget">
+              <div class="compass-dial">
+                <span class="compass-n">N</span>
+                <div class="compass-arrow" id="compass-arrow"><i class="ph-bold ph-navigation-arrow"></i></div>
+              </div>
+              <span class="compass-dir-text" id="wind-dir-text">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Rainfall Volume Card -->
+        <div class="glass-card metric-card">
+          <div class="metric-header">
+            <span class="metric-title"><i class="ph-bold ph-barometer"></i> Upcoming Rain</span>
+            <span class="metric-tag">24h Total</span>
+          </div>
+          <div class="metric-body">
+            <div class="metric-value-large" id="upcoming-rain-value">0.0 <small>mm</small></div>
+            <div class="metric-subtext" id="precipitation-status">Expected over next 24 hours</div>
+            <div class="rain-intensity-pill" id="rain-intensity-pill">
+              <i class="ph-bold ph-circle"></i> Dry conditions
+            </div>
+          </div>
+        </div>
+
+        <!-- UV Index Card -->
+        <div class="glass-card metric-card">
+          <div class="metric-header">
+            <span class="metric-title"><i class="ph-bold ph-sun"></i> UV Index</span>
+            <span class="metric-tag" id="uv-tag">Moderate</span>
+          </div>
+          <div class="metric-body">
+            <div class="metric-value-large" id="uv-value">--</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar uv-bar" id="uv-bar" style="width: 0%;"></div>
+            </div>
+            <div class="metric-subtext" id="uv-recommendation">Sun protection advised</div>
+          </div>
+        </div>
+
+        <!-- Air Pressure & Visibility Card -->
+        <div class="glass-card metric-card">
+          <div class="metric-header">
+            <span class="metric-title"><i class="ph-bold ph-eye"></i> Visibility & Pressure</span>
+          </div>
+          <div class="metric-body split-metrics">
+            <div class="split-col">
+              <span class="split-label">Visibility</span>
+              <span class="split-val" id="visibility-value">-- km</span>
+            </div>
+            <div class="split-col">
+              <span class="split-label">Pressure</span>
+              <span class="split-val" id="pressure-value">-- hPa</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Upcoming Rainfall Breakdown Chart -->
+      <section class="glass-card rainfall-chart-card">
+        <div class="card-section-header">
+          <div class="section-title">
+            <i class="ph-bold ph-chart-bar"></i>
+            <h3>Upcoming Rainfall & Precipitation Radar (Next 24 Hours)</h3>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot rain-dot"></span> Rainfall (mm)</span>
+            <span class="legend-item"><span class="legend-dot prob-dot"></span> Chance (%)</span>
+          </div>
+        </div>
+
+        <div class="rainfall-timeline-container" id="rainfall-timeline-container">
+          <div class="rainfall-bars-wrapper" id="rainfall-bars-wrapper">
+            <!-- Dynamically populated precipitation bars -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Short-Term Hourly Forecast Carousel -->
+      <section class="glass-card hourly-forecast-card">
+        <div class="card-section-header">
+          <div class="section-title">
+            <i class="ph-bold ph-clock"></i>
+            <h3>Hourly Forecast (Next 24 Hours)</h3>
+          </div>
+          <div class="carousel-nav">
+            <button id="hourly-prev-btn" class="icon-btn carousel-btn"><i class="ph-bold ph-caret-left"></i></button>
+            <button id="hourly-next-btn" class="icon-btn carousel-btn"><i class="ph-bold ph-caret-right"></i></button>
+          </div>
+        </div>
+
+        <div class="hourly-carousel-track" id="hourly-carousel-track">
+          <!-- Dynamically populated hourly cards -->
+        </div>
+      </section>
+
+      <!-- 7-Day Extended Forecast Section -->
+      <section class="glass-card daily-forecast-card">
+        <div class="card-section-header">
+          <div class="section-title">
+            <i class="ph-bold ph-calendar-blank"></i>
+            <h3>Short-Term 7-Day Forecast</h3>
+          </div>
+          <span class="subtitle-text">Daily weather breakdown</span>
+        </div>
+
+        <div class="daily-forecast-list" id="daily-forecast-list">
+          <!-- Dynamically populated 7-day items -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>Powered by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo API</a> • Real-time live weather fetching using JavaScript <code>fetch()</code></p>
+    </footer>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
